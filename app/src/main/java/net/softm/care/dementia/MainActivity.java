@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.webkit.*;
 import android.view.View;
 import android.widget.*;
+import softm.hannun.review.HannunInAppReviewManager;
 import softm.hannun.update.HannunInAppUpdateManager;
 
 public class MainActivity extends Activity {
@@ -22,11 +23,13 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback locationCallback;
     private String locationOrigin;
     private boolean locationPermissionRequested;
+    private HannunInAppReviewManager appReviewer;
     private HannunInAppUpdateManager appUpdater;
     private static final String HOME = "https://dementia.designboard.net/";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        appReviewer = new HannunInAppReviewManager(this);
         appUpdater = new HannunInAppUpdateManager(this, null);
         locationPermissionRequested = state != null && state.getBoolean("locationPermissionRequested");
         LinearLayout root = new LinearLayout(this);
@@ -139,9 +142,10 @@ public class MainActivity extends Activity {
         if (appUpdater.onActivityResult(requestCode, resultCode)) return;
         super.onActivityResult(requestCode, resultCode, data);
     }
-    @Override protected void onPause() { googleAds.onPause(); appUpdater.onPause(); web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); appUpdater.onResume(); if (web != null) web.onResume(); googleAds.onResume(); }
+    @Override protected void onPause() { googleAds.onPause(); appReviewer.onPause(); appUpdater.onPause(); web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); appUpdater.onResume(); appReviewer.onResume(); if (web != null) web.onResume(); googleAds.onResume(); }
     @Override protected void onDestroy() {
+        appReviewer.destroy();
         appUpdater.destroy();
         if (locationCallback != null) locationCallback.invoke(locationOrigin, false, false);
         if (exitDialog != null) { exitDialog.setOnDismissListener(null); exitDialog.dismiss(); }
