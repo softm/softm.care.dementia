@@ -16,6 +16,8 @@ import softm.hannun.update.HannunInAppUpdateManager;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private Button memoryButton;
+    private static final String MEMORY = "https://appassets.androidplatform.net/memory/index.html";
     private AlertDialog exitDialog;
     private GoogleAds googleAds;
     private ProgressBar progress;
@@ -40,6 +42,17 @@ public class MainActivity extends Activity {
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
+        memoryButton = new Button(this);
+        memoryButton.setText("오늘의 기억놀이");
+        memoryButton.setOnClickListener(v -> {
+            if (MEMORY.equals(web.getUrl())) {
+                if (web.canGoBack()) web.goBack();
+                else web.loadUrl(HOME);
+            } else {
+                web.loadUrl(MEMORY);
+            }
+        });
+        root.addView(memoryButton);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         root.addView(progress, new LinearLayout.LayoutParams(-1, 6));
         error = new LinearLayout(this); error.setOrientation(LinearLayout.VERTICAL);
@@ -63,11 +76,26 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (!"https".equals(uri.getScheme()) || !"appassets.androidplatform.net".equals(uri.getAuthority())) return null;
+                String path = uri.getPath();
+                if ("/memory/index.html".equals(path) || "/memory/game.js".equals(path)) {
+                    try {
+                        String mime = path.endsWith(".js") ? "application/javascript" : "text/html";
+                        return new WebResourceResponse(mime, "UTF-8", getAssets().open(path.substring(1)));
+                    } catch (java.io.IOException ignored) {
+                        // Show the standard WebView error for an incomplete installation.
+                    }
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return route(request.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return route(Uri.parse(url)); }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                memoryButton.setText(MEMORY.equals(url) ? "치매안심으로 돌아가기" : "오늘의 기억놀이");
                 error.setVisibility(View.GONE); web.setVisibility(View.VISIBLE); progress.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView view, String url) {
